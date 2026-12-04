@@ -436,6 +436,7 @@ h2 {
 /* ---------- Dialogs (product + bag) ---------- */
 dialog { padding: 0; border: 0; color: var(--black); background: var(--white); max-width: none; max-height: none; }
 dialog::backdrop { background: rgba(0, 0, 0, .6); }
+body:has(dialog[open]) { overflow: hidden; }
 .close {
   position: absolute;
   top: 8px;

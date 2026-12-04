@@ -30,17 +30,24 @@
   };
 
   /* ---------- State ---------- */
-  const validCart = (store.get("cart", []) || []).filter(
-    (l) => l && byId(l.id) && byId(l.id).sizes.includes(l.size) && l.qty > 0
-  );
+  const rawCart = store.get("cart", []);
+  const validCart = (Array.isArray(rawCart) ? rawCart : [])
+    .filter((l) => l && byId(l.id) && byId(l.id).sizes.includes(l.size) && Number(l.qty) > 0)
+    .map((l) => ({ id: l.id, size: l.size, qty: Math.min(Math.floor(Number(l.qty)), 9) }));
+  const rawCustomer = store.get("customer", null);
+  const customer = {
+    name: rawCustomer && typeof rawCustomer.name === "string" ? rawCustomer.name : "",
+    area: rawCustomer && typeof rawCustomer.area === "string" ? rawCustomer.area : ""
+  };
+  const rawSaved = store.get("saved", []);
   const state = {
     filter: "All",
     sort: "featured",
     query: "",
     savedOnly: false,
     cart: validCart,
-    saved: (store.get("saved", []) || []).filter((id) => byId(id)),
-    customer: store.get("customer", { name: "", area: "" }),
+    saved: (Array.isArray(rawSaved) ? rawSaved : []).filter((id) => byId(id)),
+    customer,
     current: null,
     size: null,
     imageIndex: 0,
@@ -137,13 +144,17 @@
     store.set("saved", state.saved);
     renderSavedBadge();
     renderGrid();
-    if (state.current === id) renderProduct(id);
+    if (state.current === id) renderProduct(id, `[data-save="${id}"]`);
+    else {
+      const heart = $(`.heart[data-save="${id}"]`);
+      if (heart) heart.focus();
+    }
   }
 
   /* ---------- Product dialog ---------- */
   const productDialog = $("#productDialog");
 
-  function renderProduct(id) {
+  function renderProduct(id, focusSelector) {
     const p = byId(id);
     if (!p) return;
     const price = p.oldPrice ? `${money(p.price)}<s>${money(p.oldPrice)}</s>` : money(p.price);
@@ -189,6 +200,10 @@
         <ul>${p.details.map((d) => `<li>${esc(d)}</li>`).join("")}</ul>
         <p class="pinfo__ask"><a class="link-btn" href="${waAsk}" target="_blank" rel="noopener">Ask about this piece on WhatsApp</a></p>
       </div>`;
+    if (focusSelector) {
+      const target = $(focusSelector, $("#productBody"));
+      if (target) target.focus();
+    }
   }
 
   function openProduct(id, trigger) {
@@ -210,11 +225,11 @@
     if (t.matches("[data-close]")) return productDialog.close();
     if (t.dataset.thumb !== undefined) {
       state.imageIndex = Number(t.dataset.thumb);
-      return renderProduct(state.current);
+      return renderProduct(state.current, `[data-thumb="${state.imageIndex}"]`);
     }
     if (t.dataset.size) {
       state.size = t.dataset.size;
-      renderProduct(state.current);
+      renderProduct(state.current, `[data-size="${state.size}"]`);
       return;
     }
     if (t.dataset.save) return toggleSaved(t.dataset.save);
@@ -435,6 +450,7 @@
       .map(([d, h]) => `<div><dt>${esc(d)}</dt><dd>${esc(h)}</dd></div>`)
       .join("");
     $("#callLink").href = `tel:+${STORE.whatsapp}`;
+    if (STORE.phoneDisplay) $("#callLink").textContent = `Call ${STORE.phoneDisplay}`;
     $("#waLink").href = `https://wa.me/${STORE.whatsapp}`;
     $("#dirLink").href = `https://www.google.com/maps/dir/?api=1&destination=${STORE.lat},${STORE.lng}`;
     $("#mapFrame").src = `https://maps.google.com/maps?q=${STORE.lat},${STORE.lng}&z=16&output=embed`;

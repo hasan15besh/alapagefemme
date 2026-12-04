@@ -6,7 +6,6 @@
 ------------------------------------------------------------------- */
 window.ALA = {
   STORE: {
-    name: "à la PAGE",
     currency: "$",
     whatsapp: "9613144466", // country code + number, digits only (wa.me format)
     phoneDisplay: "+961 3 144 466",
@@ -16,8 +15,7 @@ window.ALA = {
     hours: [
       ["Monday to Saturday", "10:00 am to 8:00 pm"],
       ["Sunday", "Closed"]
-    ],
-    instagram: "" // e.g. "https://instagram.com/yourhandle"
+    ]
   },
 
   CATEGORIES: [
